@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Builder — Craft better AI prompts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e6e0;
+    --muted: #7a7870;
+    --hint: #4a4840;
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.12);
+    --teal: #34d399;
+    --teal-dim: rgba(52,211,153,0.1);
+    --coral: #fb923c;
+    --coral-dim: rgba(251,146,60,0.1);
+    --accent: #a78bfa;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 740px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 64px 0 48px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+    color: var(--purple);
+    background: var(--purple-dim);
+    border: 1px solid rgba(167,139,250,0.2);
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 24px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--purple);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  h1 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--purple);
+    font-weight: 400;
+  }
+
+  .sub {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.7;
+  }
+
+  /* ── FRAMEWORK CARDS ── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .12em;
+    color: var(--hint);
+    text-transform: uppercase;
+    margin: 48px 0 20px;
+  }
+
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+
+  @media (max-width: 560px) {
+    .pillars { grid-template-columns: 1fr; }
+  }
+
+  .pillar {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+
+  .pillar:hover { border-color: var(--border2); }
+
+  .pillar::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .pillar.p1::before { background: var(--purple); }
+  .pillar.p2::before { background: var(--teal); }
+  .pillar.p3::before { background: var(--coral); }
+
+  .pillar-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    margin-bottom: 10px;
+  }
+
+  .p1 .pillar-num { color: var(--purple); }
+  .p2 .pillar-num { color: var(--teal); }
+  .p3 .pillar-num { color: var(--coral); }
+
+  .pillar h3 {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .pillar p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── BUILDER ── */
+  .builder {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  .builder-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .builder-title span {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: var(--hint);
+    background: var(--bg3);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .field { margin-bottom: 18px; }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  @media (max-width: 480px) {
+    .field-row { grid-template-columns: 1fr; }
+  }
+
+  label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    margin-bottom: 7px;
+  }
+
+  .lbl-purple { color: var(--purple); }
+  .lbl-teal   { color: var(--teal); }
+  .lbl-coral  { color: var(--coral); }
+
+  input[type=text], select, textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234a4840' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 34px;
+    cursor: pointer;
+  }
+
+  input[type=text]::placeholder { color: var(--hint); }
+
+  input[type=text]:focus, select:focus {
+    border-color: rgba(167,139,250,0.4);
+    box-shadow: 0 0 0 3px rgba(167,139,250,0.08);
+  }
+
+  select option { background: #1a1e28; }
+
+  /* ── BUTTON ── */
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--purple);
+    color: #0d0f14;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    letter-spacing: .01em;
+    margin-top: 6px;
+  }
+
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:active { transform: scale(0.99); }
+
+  .btn-sec {
+    flex: 1;
+    padding: 10px 16px;
+    background: var(--bg3);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+
+  .btn-sec:hover {
+    background: var(--bg2);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  /* ── OUTPUT ── */
+  #output-wrap {
+    display: none;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 24px;
+    animation: fadeIn .3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .output-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--teal);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .output-label::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--teal);
+    border-radius: 50%;
+  }
+
+  #output {
+    padding: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .output-actions {
+    display: flex;
+    gap: 8px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── CHEATSHEET ── */
+  .cheatsheet {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 48px;
+  }
+
+  .cheat-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cheat-title::before {
+    content: '→';
+    color: var(--hint);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+
+  .tips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 480px) {
+    .tips { grid-template-columns: 1fr; }
+  }
+
+  .tip {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    transition: border-color .2s;
+  }
+
+  .tip:hover { border-color: var(--border2); }
+
+  .tip-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .tip-body {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0 40px;
+  }
+
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  @media (max-width: 480px) {
+    .footer-inner { flex-direction: column; align-items: flex-start; }
+  }
+
+  .footer-brand {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--hint);
+  }
+
+  .footer-brand strong {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .footer-note {
+    font-size: 12px;
+    color: var(--hint);
+  }
+
+  /* ── COPY TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--teal);
+    color: #0d0f14;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 22px;
+    border-radius: 99px;
+    opacity: 0;
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+    z-index: 99;
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── FOLLOW-UP SECTION ── */
+  .followup-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .followup-header {
+    padding: 18px 24px 0;
+  }
+
+  .followup-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    margin-bottom: 16px;
+  }
+
+  .filter-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 0 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .filter-tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .07em;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .filter-tab:hover { border-color: var(--border2); color: var(--text); }
+
+  .filter-tab.active {
+    background: var(--purple-dim);
+    border-color: rgba(167,139,250,0.3);
+    color: var(--purple);
+  }
+
+  .followup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 16px 24px 20px;
+  }
+
+  @media (max-width: 520px) {
+    .followup-grid { grid-template-columns: 1fr; }
+  }
+
+  .fp-chip {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    text-align: left;
+    width: 100%;
+  }
+
+  .fp-chip:hover {
+    border-color: var(--border2);
+    background: #1e2230;
+  }
+
+  .fp-chip:active { transform: scale(0.99); }
+
+  .fp-icon {
+    font-size: 14px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+
+  .fp-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .fp-chip.hidden { display: none; }
+
+  .fp-chip.copied {
+    border-color: rgba(52,211,153,0.4);
+    background: rgba(52,211,153,0.05);
+  }
+
+  .fp-chip.copied .fp-text { color: var(--teal); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="badge">PROMPT FRAMEWORK</div>
+    <h1>Craft <em>better</em> prompts.<br>Get better answers.</h1>
+    <p class="sub">A simple 3-part framework — context, task, constraints — that turns a vague question into a prompt that actually works.</p>
+  </header>
+
+  <!-- FRAMEWORK PILLARS -->
+  <p class="section-label">The Framework</p>
+
+  <div class="pillars">
+    <div class="pillar p1">
+      <div class="pillar-num">01 — CONTEXT</div>
+      <h3>Set the stage</h3>
+      <p>Who you are, your role, and background the AI should know about</p>
+    </div>
+    <div class="pillar p2">
+      <div class="pillar-num">02 — ACTION</div>
+      <h3>Define the task</h3>
+      <p>What you want done — write, analyze, build, research, plan</p>
+    </div>
+    <div class="pillar p3">
+      <div class="pillar-num">03 — CONSTRAINTS</div>
+      <h3>Specify rules</h3>
+      <p>Tone, format, length, audience, and what to avoid</p>
+    </div>
+  </div>
+
+  <!-- BUILDER -->
+  <p class="section-label">Prompt Builder</p>
+
+  <div class="builder">
+    <div class="builder-title">
+      Fill in what applies <span>leave blank to skip</span>
+    </div>
+
+    <div class="field">
+      <label class="lbl-purple">Context — who you are</label>
+      <input type="text" id="ctx" placeholder="e.g. I'm a product manager at a fintech startup…">
+    </div>
+
+    <div class="field">
+      <label class="lbl-teal">Task — what you want done</label>
+      <input type="text" id="task" placeholder="e.g. Write a one-page brief on…">
+    </div>
+
+    <div class="field-row">
+      <div>
+        <label class="lbl-coral">Tone / style</label>
+        <select id="tone">
+          <option value="">— choose —</option>
+          <option>Professional and formal</option>
+          <option>Clear and concise</option>
+          <option>Friendly and conversational</option>
+          <option>Academic and precise</option>
+          <option>Bold and persuasive</option>
+          <option>Simple — no jargon</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl-coral">Output format</label>
+        <select id="fmt">
+          <option value="">— choose —</option>
+          <option>Bullet points</option>
+          <option>Numbered list</option>
+          <option>Paragraph prose</option>
+          <option>Table</option>
+          <option>Step-by-step guide</option>
+          <option>Executive summary</option>
+          <option>Structured report</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div>
+        <label class="lbl-coral">Length limit</label>
+        <select id="len">
+          <option value="">— no limit —</option>
+          <option>1-2 sentences</option>
+          <option>Under 100 words</option>
+          <option>Under 300 words</option>
+          <option>1 page max</option>
+          <option>Up to 5 pages</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl-coral">Audience</label>
+        <input type="text" id="aud" placeholder="e.g. Non-technical executives">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl-coral">Constraints / things to avoid</label>
+      <input type="text" id="avoid" placeholder="e.g. No buzzwords, no markdown headers, cite sources">
+    </div>
+
+    <button class="btn-primary" onclick="buildPrompt()">Generate prompt →</button>
+  </div>
+
+  <!-- OUTPUT -->
+  <div id="output-wrap">
+    <div class="output-header">
+      <div class="output-label">Generated prompt</div>
+      <span id="char-count" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--hint)"></span>
+    </div>
+    <div id="output"></div>
+    <div class="output-actions">
+      <button class="btn-sec" onclick="copyPrompt()">Copy prompt</button>
+      <button class="btn-sec" onclick="resetBuilder()">Reset</button>
+    </div>
+  </div>
+
+  <!-- FOLLOW-UP PROMPTS -->
+  <p class="section-label">Follow-up Prompts</p>
+
+  <div class="followup-wrap">
+    <div class="followup-header">
+      <div class="cheat-title" style="margin-bottom:0">Click any prompt to copy it</div>
+      <p class="followup-desc">Use these after you get a first response — to refine, expand, or redirect</p>
+    </div>
+
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="filterChips('all', this)">All</button>
+      <button class="filter-tab" onclick="filterChips('refine', this)">Refine</button>
+      <button class="filter-tab" onclick="filterChips('expand', this)">Expand</button>
+      <button class="filter-tab" onclick="filterChips('simplify', this)">Simplify</button>
+      <button class="filter-tab" onclick="filterChips('reformat', this)">Reformat</button>
+      <button class="filter-tab" onclick="filterChips('challenge', this)">Challenge</button>
+    </div>
+
+    <div class="followup-grid" id="fp-grid">
+
+      <!-- REFINE -->
+      <button class="fp-chip" data-cat="refine" onclick="copyChip(this, 'Make it shorter. Keep only the most important points.')">
+        <span class="fp-icon">✂️</span>
+        <span class="fp-text">Make it shorter. Keep only the most important points.</span>
+      </button>
+      <button class="fp-chip" data-cat="refine" onclick="copyChip(this, 'Make it longer. Add more depth and detail to each point.')">
+        <span class="fp-icon">📝</span>
+        <span class="fp-text">Make it longer. Add more depth and detail to each point.</span>
+      </button>
+      <button class="fp-chip" data-cat="refine" onclick="copyChip(this, 'Rewrite this in a more formal tone.')">
+        <span class="fp-icon">🎩</span>
+        <span class="fp-text">Rewrite this in a more formal tone.</span>
+      </button>
+      <button class="fp-chip" data-cat="refine" onclick="copyChip(this, 'Make this less formal. Write it like you\'re talking to a colleague.')">
+        <span class="fp-icon">💬</span>
+        <span class="fp-text">Make this less formal. Write it like you're talking to a colleague.</span>
+      </button>
+      <button class="fp-chip" data-cat="refine" onclick="copyChip(this, 'Remove all jargon. Replace technical terms with plain language.')">
+        <span class="fp-icon">🔤</span>
+        <span class="fp-text">Remove all jargon. Replace technical terms with plain language.</span>
+      </button>
+      <button class="fp-chip" data-cat="refine" onclick="copyChip(this, 'Focus only on [specific part]. Remove everything else.')">
+        <span class="fp-icon">🎯</span>
+        <span class="fp-text">Focus only on [specific part]. Remove everything else.</span>
+      </button>
+
+      <!-- EXPAND -->
+      <button class="fp-chip" data-cat="expand" onclick="copyChip(this, 'Give me 3 alternative versions of this.')">
+        <span class="fp-icon">🔀</span>
+        <span class="fp-text">Give me 3 alternative versions of this.</span>
+      </button>
+      <button class="fp-chip" data-cat="expand" onclick="copyChip(this, 'Add a real-world example to each point.')">
+        <span class="fp-icon">🌍</span>
+        <span class="fp-text">Add a real-world example to each point.</span>
+      </button>
+      <button class="fp-chip" data-cat="expand" onclick="copyChip(this, 'What are the pros and cons of each option?')">
+        <span class="fp-icon">⚖️</span>
+        <span class="fp-text">What are the pros and cons of each option?</span>
+      </button>
+      <button class="fp-chip" data-cat="expand" onclick="copyChip(this, 'What am I missing? What haven\'t I considered?')">
+        <span class="fp-icon">🔍</span>
+        <span class="fp-text">What am I missing? What haven't I considered?</span>
+      </button>
+      <button class="fp-chip" data-cat="expand" onclick="copyChip(this, 'Go deeper on [specific point]. Give me more detail.')">
+        <span class="fp-icon">🔬</span>
+        <span class="fp-text">Go deeper on [specific point]. Give me more detail.</span>
+      </button>
+      <button class="fp-chip" data-cat="expand" onclick="copyChip(this, 'Give me a step-by-step action plan based on this.')">
+        <span class="fp-icon">📋</span>
+        <span class="fp-text">Give me a step-by-step action plan based on this.</span>
+      </button>
+
+      <!-- SIMPLIFY -->
+      <button class="fp-chip" data-cat="simplify" onclick="copyChip(this, 'Explain this like I\'m completely new to the topic.')">
+        <span class="fp-icon">🐣</span>
+        <span class="fp-text">Explain this like I'm completely new to the topic.</span>
+      </button>
+      <button class="fp-chip" data-cat="simplify" onclick="copyChip(this, 'Give me the one-line version of this.')">
+        <span class="fp-icon">⚡</span>
+        <span class="fp-text">Give me the one-line version of this.</span>
+      </button>
+      <button class="fp-chip" data-cat="simplify" onclick="copyChip(this, 'What is the single most important takeaway from this?')">
+        <span class="fp-icon">💡</span>
+        <span class="fp-text">What is the single most important takeaway from this?</span>
+      </button>
+      <button class="fp-chip" data-cat="simplify" onclick="copyChip(this, 'Summarize this in 3 bullet points only.')">
+        <span class="fp-icon">📌</span>
+        <span class="fp-text">Summarize this in 3 bullet points only.</span>
+      </button>
+
+      <!-- REFORMAT -->
+      <button class="fp-chip" data-cat="reformat" onclick="copyChip(this, 'Rewrite this as a table.')">
+        <span class="fp-icon">📊</span>
+        <span class="fp-text">Rewrite this as a table.</span>
+      </button>
+      <button class="fp-chip" data-cat="reformat" onclick="copyChip(this, 'Convert this into a numbered step-by-step guide.')">
+        <span class="fp-icon">🔢</span>
+        <span class="fp-text">Convert this into a numbered step-by-step guide.</span>
+      </button>
+      <button class="fp-chip" data-cat="reformat" onclick="copyChip(this, 'Rewrite this as bullet points with a one-line summary at the top.')">
+        <span class="fp-icon">📎</span>
+        <span class="fp-text">Rewrite this as bullet points with a one-line summary at the top.</span>
+      </button>
+      <button class="fp-chip" data-cat="reformat" onclick="copyChip(this, 'Rewrite this as an email I can send directly.')">
+        <span class="fp-icon">✉️</span>
+        <span class="fp-text">Rewrite this as an email I can send directly.</span>
+      </button>
+      <button class="fp-chip" data-cat="reformat" onclick="copyChip(this, 'Turn this into a short LinkedIn post.')">
+        <span class="fp-icon">📣</span>
+        <span class="fp-text">Turn this into a short LinkedIn post.</span>
+      </button>
+      <button class="fp-chip" data-cat="reformat" onclick="copyChip(this, 'Rewrite this for a non-technical audience.')">
+        <span class="fp-icon">👥</span>
+        <span class="fp-text">Rewrite this for a non-technical audience.</span>
+      </button>
+
+      <!-- CHALLENGE -->
+      <button class="fp-chip" data-cat="challenge" onclick="copyChip(this, 'What is the strongest argument against this?')">
+        <span class="fp-icon">⚔️</span>
+        <span class="fp-text">What is the strongest argument against this?</span>
+      </button>
+      <button class="fp-chip" data-cat="challenge" onclick="copyChip(this, 'What assumptions are you making? Are they valid?')">
+        <span class="fp-icon">🤔</span>
+        <span class="fp-text">What assumptions are you making? Are they valid?</span>
+      </button>
+      <button class="fp-chip" data-cat="challenge" onclick="copyChip(this, 'What could go wrong with this approach?')">
+        <span class="fp-icon">⚠️</span>
+        <span class="fp-text">What could go wrong with this approach?</span>
+      </button>
+      <button class="fp-chip" data-cat="challenge" onclick="copyChip(this, 'Is there a simpler way to achieve the same result?')">
+        <span class="fp-icon">🧩</span>
+        <span class="fp-text">Is there a simpler way to achieve the same result?</span>
+      </button>
+      <button class="fp-chip" data-cat="challenge" onclick="copyChip(this, 'What would an expert disagree with here?')">
+        <span class="fp-icon">🎓</span>
+        <span class="fp-text">What would an expert disagree with here?</span>
+      </button>
+      <button class="fp-chip" data-cat="challenge" onclick="copyChip(this, 'If you\'re unsure about anything in this answer, tell me what it is.')">
+        <span class="fp-icon">🚩</span>
+        <span class="fp-text">If you're unsure about anything in this answer, tell me what it is.</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- CHEATSHEET -->
+  <p class="section-label">Power Moves</p>
+
+  <div class="cheatsheet">
+    <div class="cheat-title">Quick reference</div>
+    <div class="tips">
+      <div class="tip">
+        <div class="tip-title">Add an example</div>
+        <div class="tip-body">"Here's a sample of the style I want: [example]"</div>
+      </div>
+      <div class="tip">
+        <div class="tip-title">Ask for reasoning</div>
+        <div class="tip-body">"Think step by step before answering"</div>
+      </div>
+      <div class="tip">
+        <div class="tip-title">Set the role</div>
+        <div class="tip-body">"Act as a senior UX researcher with 10 years of experience"</div>
+      </div>
+      <div class="tip">
+        <div class="tip-title">Request structure</div>
+        <div class="tip-body">"Use sections: summary, analysis, recommendations"</div>
+      </div>
+      <div class="tip">
+        <div class="tip-title">Say what NOT to do</div>
+        <div class="tip-body">"Don't suggest solutions that require paid tools"</div>
+      </div>
+      <div class="tip">
+        <div class="tip-title">Handle uncertainty</div>
+        <div class="tip-body">"If you're unsure, say so instead of guessing"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>Prompt Builder</strong> — a simple framework tool</div>
+      <div class="footer-note">Context + Task + Constraints</div>
+    </div>
+  </footer>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast">Copied to clipboard ✓</div>
+
+<script>
+  function val(id) { return document.getElementById(id).value.trim(); }
+
+  function buildPrompt() {
+    const ctx   = val('ctx');
+    const task  = val('task');
+    const tone  = val('tone');
+    const fmt   = val('fmt');
+    const len   = val('len');
+    const aud   = val('aud');
+    const avoid = val('avoid');
+
+    if (!ctx && !task) {
+      shake(document.querySelector('.builder'));
+      return;
+    }
+
+    let parts = [];
+    if (ctx)  parts.push(ctx.endsWith('.') ? ctx : ctx + '.');
+    if (task) parts.push(task.endsWith('.') ? task : task + '.');
+
+    let rules = [];
+    if (tone)  rules.push('Use a ' + tone.toLowerCase() + ' tone.');
+    if (aud)   rules.push('Write for ' + aud + '.');
+    if (fmt)   rules.push('Format the output as ' + fmt.toLowerCase() + '.');
+    if (len)   rules.push('Keep it to ' + len.toLowerCase() + '.');
+    if (avoid) rules.push(avoid.endsWith('.') ? avoid : avoid + '.');
+
+    if (rules.length) parts.push(rules.join(' '));
+
+    const prompt = parts.join(' ');
+
+    document.getElementById('output').textContent = prompt;
+    document.getElementById('char-count').textContent = prompt.length + ' chars';
+
+    const wrap = document.getElementById('output-wrap');
+    wrap.style.display = 'block';
+    setTimeout(() => wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  }
+
+  function copyPrompt() {
+    const text = document.getElementById('output').textContent;
+    navigator.clipboard.writeText(text).then(showToast).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast();
+    });
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function resetBuilder() {
+    ['ctx','task','aud','avoid'].forEach(id => document.getElementById(id).value = '');
+    ['tone','fmt','len'].forEach(id => document.getElementById(id).selectedIndex = 0);
+    document.getElementById('output-wrap').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function shake(el) {
+    el.style.animation = 'none';
+    const style = document.createElement('style');
+    style.textContent = '@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}';
+    document.head.appendChild(style);
+    el.style.animation = 'shake 0.3s ease';
+    el.style.borderColor = 'rgba(251,146,60,0.5)';
+    setTimeout(() => { el.style.animation = ''; el.style.borderColor = ''; style.remove(); }, 500);
+  }
+
+  function filterChips(cat, btn) {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.fp-chip').forEach(chip => {
+      if (cat === 'all' || chip.dataset.cat === cat) chip.classList.remove('hidden');
+      else chip.classList.add('hidden');
+    });
+  }
+
+  function copyChip(el, text) {
+    navigator.clipboard.writeText(text).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    });
+    el.classList.add('copied');
+    const prev = el.querySelector('.fp-text').textContent;
+    el.querySelector('.fp-text').textContent = 'Copied!';
+    setTimeout(() => {
+      el.classList.remove('copied');
+      el.querySelector('.fp-text').textContent = prev;
+    }, 1400);
+  }
+
+  // Allow Enter key to trigger build
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && e.target.tagName !== 'TEXTAREA') buildPrompt();
+  });
+</script>
+</body>
+</html>
